@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 import ProductForm from "../components/ProductForm";
@@ -13,6 +14,8 @@ export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [search, setSearch] = useState("");
+
+  const formRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadProducts();
@@ -32,19 +35,31 @@ export default function ProductsPage() {
     setProducts(data || []);
   }
 
+  function editProduct(product: Product) {
+    setEditingProduct(product);
+
+    formRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
   async function saveProduct(product: Omit<Product, "id">) {
     if (editingProduct) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("products")
         .update(product)
-        .eq("id", editingProduct.id);
+        .eq("id", editingProduct.id)
+        .select("id")
+        .single();
 
-      if (error) {
-        alert(error.message);
-        return;
+      if (error || !data) {
+        throw new Error(
+          error?.message || "No se ha podido actualizar el producto."
+        );
       }
 
-      alert("✅ Producto actualizado");
+      alert("✅ Producto actualizado correctamente");
 
       setEditingProduct(null);
       await loadProducts();
@@ -56,11 +71,10 @@ export default function ProductsPage() {
       .insert([product]);
 
     if (error) {
-      alert(error.message);
-      return;
+      throw new Error(error.message);
     }
 
-    alert("✅ Producto añadido");
+    alert("✅ Producto añadido correctamente");
 
     await loadProducts();
   }
@@ -68,14 +82,24 @@ export default function ProductsPage() {
   async function deleteProduct(id: string) {
     if (!confirm("¿Eliminar este producto?")) return;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("products")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .select("id")
+      .single();
 
-    if (error) {
-      alert(error.message);
+    if (error || !data) {
+      alert(
+        error?.message || "No se ha podido eliminar el producto."
+      );
       return;
+    }
+
+    alert("✅ Producto eliminado correctamente");
+
+    if (editingProduct?.id === id) {
+      setEditingProduct(null);
     }
 
     await loadProducts();
@@ -97,11 +121,19 @@ export default function ProductsPage() {
         Gestión de Productos
       </h1>
 
-      <ProductForm
-        onSave={saveProduct}
-        editingProduct={editingProduct}
-        onCancelEdit={cancelEdit}
-      />
+      <div ref={formRef} className="scroll-mt-24">
+        {editingProduct && (
+          <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-800">
+            Estás editando: <strong>{editingProduct.name}</strong>
+          </div>
+        )}
+
+        <ProductForm
+          onSave={saveProduct}
+          editingProduct={editingProduct}
+          onCancelEdit={cancelEdit}
+        />
+      </div>
 
       <SearchBar
         value={search}
@@ -114,7 +146,7 @@ export default function ProductsPage() {
 
       <ProductList
         products={filteredProducts}
-        onEdit={setEditingProduct}
+        onEdit={editProduct}
         onDelete={deleteProduct}
       />
     </>
