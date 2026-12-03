@@ -1,10 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 
 import { useCart } from "../context/CartContext";
 import { supabase } from "@/lib/supabase";
+
+const CHECKOUT_STORAGE_KEY = "dasaia_checkout_request_id";
+const SESSION_KEY = "dasaia_checkout_session";
+
+type SavedPayment = {
+  requestId: string;
+  sessionId: string;
+  url: string;
+};
+
+function readSavedPayment(): SavedPayment | null {
+  const raw = sessionStorage.getItem(SESSION_KEY);
+  if (!raw) return null;
+  const saved = JSON.parse(raw) as SavedPayment;
+  if (
+    saved.requestId !== sessionStorage.getItem(CHECKOUT_STORAGE_KEY) ||
+    !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(saved.sessionId) ||
+    new URL(saved.url).origin !== "https://checkout.stripe.com"
+  ) {
+    throw new Error("No se pudo identificar el pago anterior. Contacta con DASAIA.");
+  }
+  return saved;
+}
 
 export default function CheckoutPage() {
   const { cart } = useCart();
@@ -20,6 +43,18 @@ export default function CheckoutPage() {
 
   const [loading, setLoading] = useState(false);
 
+  const [hasPreviousPayment, setHasPreviousPayment] = useState(false);
+  useEffect(() => {
+    try {
+      setHasPreviousPayment(Boolean(sessionStorage.getItem(SESSION_KEY)));
+    } catch {
+      // El pago no se iniciará si no se puede conservar su identificador.
+    }
+  }, []);
+
+  const paymentInProgress = useRef(false);
+  const checkoutRequestId = useRef<string | null>(null);
+
   const subtotal = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
@@ -28,7 +63,96 @@ export default function CheckoutPage() {
   const shipping = subtotal >= 60 ? 0 : 4.99;
   const total = subtotal + shipping;
 
+  function getCheckoutRequestId() {
+    if (checkoutRequestId.current) {
+      return checkoutRequestId.current;
+    }
+
+    const savedId = sessionStorage.getItem(
+      CHECKOUT_STORAGE_KEY
+    );
+
+    if (
+      savedId &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        savedId
+      )
+    ) {
+      checkoutRequestId.current = savedId;
+      return savedId;
+    }
+
+    const newId = crypto.randomUUID();
+
+    sessionStorage.setItem(
+      CHECKOUT_STORAGE_KEY,
+      newId
+    );
+
+    checkoutRequestId.current = newId;
+
+    return newId;
+  }
+
+  async function continuePreviousPayment() {
+    if (paymentInProgress.current) return;
+    paymentInProgress.current = true;
+    setLoading(true);
+    try {
+      const saved = readSavedPayment();
+      if (!saved) {
+        setHasPreviousPayment(false);
+        return;
+      }
+      const response = await fetch(
+        `/api/stripe/verify?session_id=${encodeURIComponent(saved.sessionId)}`,
+        { cache: "no-store" }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error("No se pudo comprobar el pago anterior. No vuelvas a pagar.");
+      if (data.status === "expired" && data.sessionId === saved.sessionId) {
+        sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
+        checkoutRequestId.current = null;
+        setHasPreviousPayment(false);
+        alert("El pago anterior ha caducado. Ya puedes preparar una nueva compra.");
+        return;
+      }
+      if (data.status === "pending" && data.sessionId === saved.sessionId) {
+        // Continuar el pedido original, no los datos actuales del formulario.
+        window.location.assign(saved.url);
+        return;
+      }
+      if ((data.status === "paid" || data.status === "processing") && data.verified === true) {
+        window.location.assign(`/checkout/success?session_id=${encodeURIComponent(saved.sessionId)}`);
+        return;
+      }
+      throw new Error("El pedido anterior necesita revisión. Contacta con DASAIA antes de pagar de nuevo.");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo comprobar el pago anterior.");
+    } finally {
+      paymentInProgress.current = false;
+      setLoading(false);
+    }
+  }
+
   async function handlePayment() {
+    // IMPEDIR VARIOS CLICS SIMULTÁNEOS
+
+    if (paymentInProgress.current) {
+      return;
+    }
+
+    try {
+      if (sessionStorage.getItem(SESSION_KEY)) {
+        await continuePreviousPayment();
+        return;
+      }
+    } catch {
+      alert("No se puede acceder a la sesión de compra. Comprueba los ajustes de tu navegador.");
+      return;
+    }
+
     if (cart.length === 0) {
       alert("Tu carrito está vacío.");
       return;
@@ -47,25 +171,50 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        email.trim()
+      )
+    ) {
+      alert("Introduce un correo electrónico válido.");
+      return;
+    }
+
+    paymentInProgress.current = true;
+
     try {
       setLoading(true);
 
+      // UTILIZAR EL MISMO IDENTIFICADOR
+      // SI SE REPITE EL INTENTO DE COMPRA
+
+      const requestId = getCheckoutRequestId();
+
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw new Error(
+          "No se pudo comprobar tu sesión."
+        );
+      }
 
       const headers: HeadersInit = {
         "Content-Type": "application/json",
       };
 
       if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
+        headers.Authorization =
+          `Bearer ${session.access_token}`;
       }
 
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers,
         body: JSON.stringify({
+          checkoutRequestId: requestId,
           customerName: customerName.trim(),
           customerLastname: customerLastname.trim(),
           email: email.trim(),
@@ -82,24 +231,43 @@ export default function CheckoutPage() {
 
       if (!response.ok) {
         throw new Error(
-          data?.error || "No se ha podido iniciar el pago."
+          data?.error ||
+            "No se ha podido iniciar el pago."
         );
       }
 
-      if (!data.url) {
+      if (
+        typeof data.url !== "string" ||
+        typeof data.sessionId !== "string" ||
+        !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(data.sessionId) ||
+        new URL(data.url).origin !== "https://checkout.stripe.com"
+      ) {
         throw new Error(
           "Stripe no ha devuelto la dirección de pago."
         );
       }
 
+      // MANTENER EL IDENTIFICADOR HASTA
+      // QUE EL PAGO ESTÉ CONFIRMADO
+
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        requestId,
+        sessionId: data.sessionId,
+        url: data.url,
+      }));
+      setHasPreviousPayment(true);
       window.location.href = data.url;
-    } catch (error: any) {
+
+    } catch (error: unknown) {
       console.error(error);
 
       alert(
-        error?.message ||
-          "Ha ocurrido un error al iniciar el pago."
+        error instanceof Error
+          ? error.message
+          : "Ha ocurrido un error al iniciar el pago."
       );
+
+      paymentInProgress.current = false;
 
       setLoading(false);
     }
@@ -123,6 +291,7 @@ export default function CheckoutPage() {
                 type="text"
                 placeholder="Nombre"
                 value={customerName}
+                disabled={loading}
                 onChange={(e) =>
                   setCustomerName(e.target.value)
                 }
@@ -133,6 +302,7 @@ export default function CheckoutPage() {
                 type="text"
                 placeholder="Apellidos"
                 value={customerLastname}
+                disabled={loading}
                 onChange={(e) =>
                   setCustomerLastname(e.target.value)
                 }
@@ -143,6 +313,7 @@ export default function CheckoutPage() {
                 type="email"
                 placeholder="Correo electrónico"
                 value={email}
+                disabled={loading}
                 onChange={(e) =>
                   setEmail(e.target.value)
                 }
@@ -153,6 +324,7 @@ export default function CheckoutPage() {
                 type="tel"
                 placeholder="Teléfono"
                 value={phone}
+                disabled={loading}
                 onChange={(e) =>
                   setPhone(e.target.value)
                 }
@@ -163,6 +335,7 @@ export default function CheckoutPage() {
                 type="text"
                 placeholder="Dirección"
                 value={address}
+                disabled={loading}
                 onChange={(e) =>
                   setAddress(e.target.value)
                 }
@@ -173,6 +346,7 @@ export default function CheckoutPage() {
                 type="text"
                 placeholder="Ciudad"
                 value={city}
+                disabled={loading}
                 onChange={(e) =>
                   setCity(e.target.value)
                 }
@@ -183,6 +357,7 @@ export default function CheckoutPage() {
                 type="text"
                 placeholder="Código postal"
                 value={postalCode}
+                disabled={loading}
                 onChange={(e) =>
                   setPostalCode(e.target.value)
                 }
@@ -197,6 +372,7 @@ export default function CheckoutPage() {
                 <textarea
                   placeholder="Escribe aquí cualquier comentario sobre tu pedido..."
                   value={customerComments}
+                  disabled={loading}
                   onChange={(e) =>
                     setCustomerComments(e.target.value)
                   }
@@ -251,15 +427,21 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {hasPreviousPayment && (
+              <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                Tienes un intento de compra anterior. Comprueba su estado antes de iniciar otro. Si sigue pendiente, continuarás con los artículos y datos del pedido original.
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={handlePayment}
-              disabled={loading || cart.length === 0}
+              onClick={hasPreviousPayment ? continuePreviousPayment : handlePayment}
+              disabled={loading || (!hasPreviousPayment && cart.length === 0)}
               className="mt-8 w-full rounded-full bg-black py-4 text-lg font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading
                 ? "Preparando pago..."
-                : "Pagar ahora"}
+                : hasPreviousPayment ? "Comprobar pago anterior" : "Pagar ahora"}
             </button>
 
             <p className="mt-4 text-center text-sm text-gray-500">
