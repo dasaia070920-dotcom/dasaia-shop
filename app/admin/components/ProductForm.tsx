@@ -115,7 +115,7 @@ export default function ProductForm({
       clearForm();
     } catch (error) {
       console.error("Error guardando producto:", error);
-      alert("No se pudo guardar el producto.");
+      alert(error instanceof Error ? error.message : "No se pudo guardar el producto.");
     } finally {
       setLoading(false);
     }
