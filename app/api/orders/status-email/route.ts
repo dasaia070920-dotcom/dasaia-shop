@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createClient } from "@supabase/supabase-js";
+import { claimEmailAttempt } from "@/lib/claimEmailAttempt";
 
 function escapeHtml(value: string) {
   return value
@@ -18,10 +20,20 @@ type OrderItem = {
 
 export async function POST(request: Request) {
   try {
+    const token = request.headers.get("authorization");
+    if (!token?.startsWith("Bearer ")) {
+      return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+    }
+    const auth = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    const { data: { user }, error: authError } = await auth.auth.getUser(token.slice(7));
+    if (authError || !user || !user.email_confirmed_at ||
+        user.email?.toLowerCase() !== "dasaia070920@gmail.com") {
+      return NextResponse.json({ error: "No autorizado." }, { status: 403 });
+    }
     const body = await request.json();
     const orderId = body.orderId;
 
-    if (!orderId) {
+    if (typeof orderId !== "string" || !/^[0-9a-f-]{36}$/i.test(orderId)) {
       return NextResponse.json(
         { error: "Falta el ID del pedido" },
         { status: 400 }
@@ -31,7 +43,7 @@ export async function POST(request: Request) {
     const { data: order, error: orderError } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, status, customer_name, customer_lastname, email, total, address, city, postal_code"
+        "id, status, customer_name, customer_lastname, email, total, address, city, postal_code, payment_status, stripe_session_id, stock_processed_at, checkout_request_id, shipping_email_sent_at"
       )
       .eq("id", orderId)
       .single();
@@ -54,6 +66,17 @@ export async function POST(request: Request) {
       });
     }
 
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "") !==
+        "https://toztyoykztpofzlfnulb.supabase.co" ||
+        !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ||
+        !order.stripe_session_id?.startsWith("cs_live_") ||
+        !order.checkout_request_id || !order.stock_processed_at ||
+        order.payment_status !== "paid") {
+      return NextResponse.json({ success: true, emailSent: false, message: "Correo omitido: pedido no real o no pagado." });
+    }
+    if (order.shipping_email_sent_at) {
+      return NextResponse.json({ success: true, emailSent: false, message: "Correo ya registrado." });
+    }
     if (!order.email) {
       return NextResponse.json(
         { error: "El pedido no tiene email del cliente" },
@@ -181,6 +204,9 @@ export async function POST(request: Request) {
       </div>
     `;
 
+    if (!(await claimEmailAttempt(order.id, "shipping"))) {
+      return NextResponse.json({ success: true, emailSent: false, message: "Correo ya registrado." });
+    }
     const resendResponse = await fetch(
       "https://api.resend.com/emails",
       {
@@ -188,6 +214,7 @@ export async function POST(request: Request) {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          "Idempotency-Key": `dasaia-shipping-${order.id}`,
         },
         body: JSON.stringify({
           from: "DASAIA <pedidos@dasaia.es>",
@@ -219,22 +246,23 @@ export async function POST(request: Request) {
         {
           error: "Resend rechazó el correo",
           resendStatus: resendResponse.status,
-          resendResponse: resendData,
+
         },
         { status: 500 }
       );
     }
 
-    console.log(
-      "RESEND OK:",
-      resendResponse.status,
-      resendData
-    );
+    const { error: saveError } = await supabaseAdmin.from("orders")
+      .update({ shipping_email_sent_at: new Date().toISOString() })
+      .eq("id", order.id).is("shipping_email_sent_at", null);
+    if (saveError) {
+      return NextResponse.json({ error: "Correo aceptado; no se pudo registrar. Revisar en Resend." }, { status: 500 });
+    }
 
     return NextResponse.json({
       success: true,
       emailSent: true,
-      resendResponse: resendData,
+
     });
   } catch (error) {
     console.error("STATUS EMAIL ERROR:", error);

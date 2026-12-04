@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -74,16 +73,40 @@ function hasPendingCheckout(): boolean {
 
 // PROTEGER LOS PRODUCTOS DEL CARRITO
 
-function canModifyCart(): boolean {
-  if (hasPendingCheckout()) {
-    alert(
-      "Tienes una compra pendiente de confirmación. Entra en Finalizar compra y comprueba el estado del pago antes de modificar tu carrito."
-    );
-
-    return false;
+async function canModifyCart(): Promise<boolean> {
+  if (!hasPendingCheckout()) return true;
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    const requestId = sessionStorage.getItem(CHECKOUT_STORAGE_KEY);
+    const saved = raw ? JSON.parse(raw) : null;
+    if (saved && requestId && saved.requestId === requestId &&
+        typeof saved.sessionId === "string" &&
+        /^cs_(test|live)_[a-zA-Z0-9]+$/.test(saved.sessionId)) {
+      const response = await fetch(
+        `/api/stripe/verify?session_id=${encodeURIComponent(saved.sessionId)}`,
+        { cache: "no-store" }
+      );
+      const data = await response.json();
+      if (response.ok && data.status === "expired" &&
+          data.sessionId === saved.sessionId &&
+          sessionStorage.getItem(SESSION_KEY) === raw &&
+          sessionStorage.getItem(CHECKOUT_STORAGE_KEY) === requestId) {
+        sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
+        return true;
+      }
+      if (response.ok && data.verified === true &&
+          ["paid", "processing"].includes(data.status) &&
+          sessionStorage.getItem(SESSION_KEY) === raw) {
+        window.location.assign(`/checkout/success?session_id=${encodeURIComponent(saved.sessionId)}`);
+        return false;
+      }
+    }
+  } catch (error) {
+    console.error("No se pudo comprobar el pago anterior:", error);
   }
-
-  return true;
+  alert("Tienes una compra pendiente de confirmación. Comprueba su estado antes de modificar el carrito.");
+  return false;
 }
 
 export function CartProvider({
@@ -147,8 +170,8 @@ export function CartProvider({
   // AÑADIR PRODUCTOS
 
   const addToCart = useCallback(
-    (item: CartItem) => {
-      if (!canModifyCart()) return;
+    async (item: CartItem) => {
+      if (!(await canModifyCart())) return;
 
       if (
         !item.id ||
@@ -187,8 +210,8 @@ export function CartProvider({
   // AUMENTAR CANTIDAD
 
   const increaseQuantity = useCallback(
-    (id: string) => {
-      if (!canModifyCart()) return;
+    async (id: string) => {
+      if (!(await canModifyCart())) return;
 
       setCart((prev) =>
         prev.map((p) =>
@@ -210,8 +233,8 @@ export function CartProvider({
   // DISMINUIR CANTIDAD
 
   const decreaseQuantity = useCallback(
-    (id: string) => {
-      if (!canModifyCart()) return;
+    async (id: string) => {
+      if (!(await canModifyCart())) return;
 
       setCart((prev) =>
         prev
@@ -232,8 +255,8 @@ export function CartProvider({
   // ELIMINAR PRODUCTOS
 
   const removeFromCart = useCallback(
-    (id: string) => {
-      if (!canModifyCart()) return;
+    async (id: string) => {
+      if (!(await canModifyCart())) return;
 
       setCart((prev) =>
         prev.filter((p) => p.id !== id)

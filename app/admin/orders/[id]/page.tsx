@@ -1,5 +1,7 @@
 "use client";
 
+
+import { sendStatusEmailRequest } from "@/lib/sendStatusEmailRequest";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -128,7 +130,7 @@ export default function OrderDetailsPage({
 
     if (newStatus === "Enviado" && previousStatus !== "Enviado") {
       try {
-        const response = await fetch("/api/orders/status-email", {
+        const response = await sendStatusEmailRequest("/api/orders/status-email", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

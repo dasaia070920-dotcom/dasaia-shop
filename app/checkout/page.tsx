@@ -94,7 +94,7 @@ export default function CheckoutPage() {
     return newId;
   }
 
-  async function continuePreviousPayment() {
+  async function continuePreviousPayment(resume = true) {
     if (paymentInProgress.current) return;
     paymentInProgress.current = true;
     setLoading(true);
@@ -115,12 +115,12 @@ export default function CheckoutPage() {
         sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
         checkoutRequestId.current = null;
         setHasPreviousPayment(false);
-        alert("El pago anterior ha caducado. Ya puedes preparar una nueva compra.");
+        if (resume) alert("El pago anterior ha caducado. Ya puedes preparar una nueva compra.");
         return;
       }
       if (data.status === "pending" && data.sessionId === saved.sessionId) {
         // Continuar el pedido original, no los datos actuales del formulario.
-        window.location.assign(saved.url);
+        if (resume) window.location.assign(saved.url);
         return;
       }
       if ((data.status === "paid" || data.status === "processing") && data.verified === true) {
@@ -129,12 +129,18 @@ export default function CheckoutPage() {
       }
       throw new Error("El pedido anterior necesita revisión. Contacta con DASAIA antes de pagar de nuevo.");
     } catch (error) {
-      alert(error instanceof Error ? error.message : "No se pudo comprobar el pago anterior.");
+      if (resume) alert(error instanceof Error ? error.message : "No se pudo comprobar el pago anterior.");
     } finally {
       paymentInProgress.current = false;
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (sessionStorage.getItem(SESSION_KEY)) {
+      void continuePreviousPayment(false);
+    }
+  }, []);
 
   async function handlePayment() {
     // IMPEDIR VARIOS CLICS SIMULTÁNEOS
@@ -435,7 +441,7 @@ export default function CheckoutPage() {
 
             <button
               type="button"
-              onClick={hasPreviousPayment ? continuePreviousPayment : handlePayment}
+              onClick={() => hasPreviousPayment ? void continuePreviousPayment() : void handlePayment()}
               disabled={loading || (!hasPreviousPayment && cart.length === 0)}
               className="mt-8 w-full rounded-full bg-black py-4 text-lg font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
