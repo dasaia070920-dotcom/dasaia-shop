@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import {
   Trash2,
   Truck,
@@ -14,6 +16,30 @@ import {
 import { useCart } from "../context/CartContext";
 
 export default function CartPage() {
+  const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(false);
+
+  async function goToCheckout() {
+    if (checkingSession) return;
+    setCheckingSession(true);
+
+    try {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) throw error;
+
+      if (data.session) {
+        router.push("/checkout");
+      } else {
+        setShowCheckoutModal(true);
+      }
+    } catch {
+      alert("No se pudo comprobar tu cuenta. Intentalo de nuevo.");
+    } finally {
+      setCheckingSession(false);
+    }
+  }
+
   const {
     cart,
     removeFromCart,
@@ -186,7 +212,8 @@ export default function CartPage() {
                 )}
 
                 <button
-                  onClick={() => setShowCheckoutModal(true)}
+                  onClick={goToCheckout}
+                  disabled={checkingSession}
                   className="mt-8 flex w-full items-center justify-center gap-3 rounded-full bg-black py-4 text-lg font-semibold text-white transition hover:bg-neutral-800"
                 >
                   Finalizar compra
@@ -293,7 +320,7 @@ export default function CartPage() {
 
                   <div>
                     <h3 className="text-lg font-semibold">
-                      Crear una cuenta
+                      Iniciar sesión o crear una cuenta
                     </h3>
 
                     <p className="mt-1 text-sm leading-6 text-gray-500">
