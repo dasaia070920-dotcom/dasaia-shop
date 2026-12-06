@@ -44,6 +44,9 @@ export default function Navbar() {
 
   return (
     <nav className="relative z-50 w-full border-b border-gray-200 bg-white">
+      <div className="flex items-center justify-center bg-[#111111] px-3 py-2.5 text-center text-[10px] font-medium tracking-[0.12em] text-white sm:text-xs">
+        ENVÍO GRATIS EN PEDIDOS DESDE 60 €
+      </div>
       <div className="mx-auto flex h-[72px] w-full max-w-[1500px] items-center px-4 sm:h-[80px] sm:px-6 lg:h-[90px] lg:px-10">
 
         {/* MENÚ MÓVIL */}
