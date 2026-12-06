@@ -1,3 +1,10 @@
+import SEOCategoryLinks from "./components/SEOCategoryLinks";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "https://dasaia.es" },
+};
+
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
@@ -16,6 +23,7 @@ export default function Home() {
 
         <div className="mx-auto max-w-7xl">
           <Categories />
+          <SEOCategoryLinks />
           <Products />
           <Features />
           <Testimonials />

@@ -12,9 +12,23 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "DASAIA | Moda, Belleza y Accesorios",
-  description:
-    "Descubre moda, perfumes, cosmética y accesorios con un estilo elegante.",
+  metadataBase: new URL("https://dasaia.es"),
+  title: {
+    default: "DASAIA | Moda, Perfumes, Belleza y Accesorios Online",
+    template: "%s | DASAIA",
+  },
+  description: "Descubre la colección de moda, perfumes, cosmética, joyería y accesorios de DASAIA. Elegancia para cada día. Envío gratis desde 60 €.",
+  applicationName: "DASAIA",
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "DASAIA",
+    title: "DASAIA | Moda, Belleza y Accesorios",
+    description: "Elegancia para cada día. Descubre nuestras colecciones.",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
 };
 
 export default function RootLayout({
