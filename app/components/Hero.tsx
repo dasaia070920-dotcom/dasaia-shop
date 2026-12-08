@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 export default function Hero() {
   return (
     <section className="relative min-h-[calc(100vh-90px)] overflow-hidden pointer-events-none">
@@ -17,13 +20,13 @@ export default function Hero() {
       <div className="relative z-10 mx-auto flex min-h-[calc(100vh-90px)] w-full max-w-[1600px] items-center px-6 py-16 sm:px-8 sm:py-20 md:px-16 md:py-20">
         <div className="max-w-2xl text-white">
           <p className="mb-4 text-xs font-medium uppercase tracking-[0.25em] text-gray-200 sm:mb-6 sm:text-sm sm:tracking-[0.35em]">
-            NUEVA COLECCIÓN 2026
+            <T text="NUEVA COLECCIÓN 2026" />
           </p>
 
           <h1 className="text-4xl font-bold leading-tight sm:text-5xl md:text-7xl">
-            Elegancia para
+            <T text="Elegancia para" />
             <br />
-            cada día
+            <T text="cada día" />
           </h1>
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-gray-200 sm:mt-8 sm:text-lg">
@@ -37,14 +40,14 @@ export default function Hero() {
               href="/#products"
               className="rounded-full bg-white px-8 py-4 text-center font-semibold text-black"
             >
-              Comprar ahora
+              <T text="Comprar ahora" />
             </a>
 
             <a
               href="/#categories"
               className="rounded-full border border-white px-8 py-4 text-center font-semibold text-white"
             >
-              Ver colección
+              <T text="Ver colección" />
             </a>
           </div>
 

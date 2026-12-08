@@ -1,6 +1,10 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useState } from "react";
+import { useShipping } from "@/lib/useShipping";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -55,9 +59,10 @@ export default function CartPage() {
     0
   );
 
-  const shipping = total >= 60 ? 0 : 4.99;
+  const { shipping, selectedCountry, loadingShipping, shippingError } = useShipping(total);
 
-  const finalTotal = total + shipping;
+  const finalTotal = shipping === null ? null : total + shipping;
+  const freeFrom = selectedCountry?.free_from_cents;
 
   return (
     <main className="bg-[#faf9f7] min-h-screen pt-32 pb-20">
@@ -65,14 +70,14 @@ export default function CartPage() {
       <div className="mx-auto max-w-7xl px-6">
 
         <h1 className="mb-12 text-5xl font-bold">
-          Mi carrito
+          <T text="Mi carrito" />
         </h1>
 
         {cart.length === 0 ? (
           <div className="rounded-3xl bg-white p-20 text-center shadow">
 
             <h2 className="text-3xl font-semibold">
-              Tu carrito está vacío
+              <T text="Tu carrito está vacío" />
             </h2>
 
             <p className="mt-5 text-gray-500">
@@ -84,7 +89,7 @@ export default function CartPage() {
               href="/"
               className="mt-10 inline-flex rounded-full bg-black px-8 py-4 text-white transition hover:bg-neutral-800"
             >
-              Seguir comprando
+              <T text="Seguir comprando" />
             </Link>
 
           </div>
@@ -174,21 +179,21 @@ export default function CartPage() {
               <div className="sticky top-28 rounded-3xl bg-white p-8 shadow">
 
                 <h2 className="mb-8 text-3xl font-bold">
-                  Resumen
+                  <T text="Resumen" />
                 </h2>
 
                 <div className="space-y-4">
 
                   <div className="flex justify-between">
-                    <span>Productos</span>
+                    <span><T text="Productos" /></span>
                     <span>{total.toFixed(2)} €</span>
                   </div>
 
                   <div className="flex justify-between">
-                    <span>Envío</span>
+                    <span><T text="Envío" /></span>
 
                     <span>
-                      {shipping === 0
+                      {shipping === null ? "Por calcular" : shipping === 0
                         ? "Gratis"
                         : `${shipping.toFixed(2)} €`}
                     </span>
@@ -196,16 +201,16 @@ export default function CartPage() {
 
                   <div className="border-t pt-5 text-xl font-bold flex justify-between">
                     <span>Total</span>
-                    <span>{finalTotal.toFixed(2)} €</span>
+                    <span>{finalTotal === null ? "Por calcular" : `${finalTotal.toFixed(2)} €`}</span>
                   </div>
 
                 </div>
 
-                {total < 60 && (
+                {freeFrom != null && Math.round(total * 100) < freeFrom && (
                   <p className="mt-6 rounded-xl bg-gray-100 p-4 text-sm">
                     Añade{" "}
                     <strong>
-                      {(60 - total).toFixed(2)} €
+                      {(freeFrom / 100 - total).toFixed(2)} €
                     </strong>{" "}
                     para conseguir envío gratuito.
                   </p>
@@ -213,10 +218,11 @@ export default function CartPage() {
 
                 <button
                   onClick={goToCheckout}
-                  disabled={checkingSession}
+                  title={shippingError || "Envio a Espana"}
+                  disabled={checkingSession || loadingShipping || shipping === null}
                   className="mt-8 flex w-full items-center justify-center gap-3 rounded-full bg-black py-4 text-lg font-semibold text-white transition hover:bg-neutral-800"
                 >
-                  Finalizar compra
+                  <T text="Finalizar compra" />
                   <ArrowRight size={20} />
                 </button>
 
@@ -224,14 +230,14 @@ export default function CartPage() {
                   onClick={clearCart}
                   className="mt-4 w-full rounded-full border py-4 transition hover:bg-gray-100"
                 >
-                  Vaciar carrito
+                  <T text="Vaciar carrito" />
                 </button>
 
                 <div className="mt-10 space-y-5 border-t pt-8">
 
                   <div className="flex items-center gap-3 text-sm">
                     <Truck size={20} />
-                    Envío rápido 24/72 h
+                    Envio a Espana. Otros destinos proximamente.
                   </div>
 
                   <div className="flex items-center gap-3 text-sm">

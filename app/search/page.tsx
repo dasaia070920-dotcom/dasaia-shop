@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -78,7 +81,7 @@ function SearchContent() {
 
       {loading ? (
         <p className="py-20 text-center text-gray-500">
-          Cargando productos...
+          <T text="Cargando productos..." />
         </p>
       ) : filteredProducts.length === 0 ? (
         <p className="py-20 text-center text-gray-500">

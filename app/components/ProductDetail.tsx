@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -96,7 +99,7 @@ export default function ProductDetail({
           <div className="mt-8">
             {isOutOfStock ? (
               <p className="font-semibold text-red-600">
-                Producto agotado
+                <T text="Producto agotado" />
               </p>
             ) : stock <= 5 ? (
               <p className="font-medium text-orange-600">
@@ -104,7 +107,7 @@ export default function ProductDetail({
               </p>
             ) : (
               <p className="font-medium text-green-700">
-                En stock
+                <T text="En stock" />
               </p>
             )}
           </div>
@@ -112,7 +115,7 @@ export default function ProductDetail({
           {!isOutOfStock && (
             <div className="mt-6 flex items-center gap-4">
               <span className="font-medium">
-                Cantidad
+                <T text="Cantidad" />
               </span>
 
               <div className="flex overflow-hidden rounded-xl border">
@@ -159,7 +162,7 @@ export default function ProductDetail({
               href="/cart"
               className="mt-4 flex items-center justify-center rounded-full border border-black py-5 text-lg font-semibold text-black transition hover:bg-black hover:text-white"
             >
-              Ir al carrito
+              <T text="Ir al carrito" />
             </Link>
           )}
 

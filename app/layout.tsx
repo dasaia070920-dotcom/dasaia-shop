@@ -1,3 +1,4 @@
+import { LanguageProvider } from "./components/Language";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
@@ -39,12 +40,14 @@ export default function RootLayout({
   return (
     <html lang="es" className={geist.variable}>
       <body className="bg-[#faf9f7] text-black antialiased">
+        <LanguageProvider>
         <FavoritesProvider>
           <CartProvider>
             {children}
             <HomeButton />
           </CartProvider>
         </FavoritesProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

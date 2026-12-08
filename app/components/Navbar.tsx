@@ -1,5 +1,8 @@
 "use client";
 
+import { T, LanguageSelect } from "@/app/components/Language";
+
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,8 +48,9 @@ export default function Navbar() {
   return (
     <nav className="relative z-50 w-full border-b border-gray-200 bg-white">
       <div className="flex items-center justify-center bg-[#111111] px-3 py-2.5 text-center text-[10px] font-medium tracking-[0.12em] text-white sm:text-xs">
-        ENVÍO GRATIS EN PEDIDOS DESDE 60 €
+        <T text="ENVÍO GRATIS EN PEDIDOS DESDE 60 €" />
       </div>
+      <div className="flex justify-end px-4 py-2"><LanguageSelect /></div>
       <div className="mx-auto flex h-[72px] w-full max-w-[1500px] items-center px-4 sm:h-[80px] sm:px-6 lg:h-[90px] lg:px-10">
 
         {/* MENÚ MÓVIL */}
@@ -78,28 +82,28 @@ export default function Navbar() {
             href="/"
             className="text-sm text-gray-700 transition hover:text-black"
           >
-            Inicio
+            <T text="Inicio" />
           </Link>
 
           <Link
             href="/#categories"
             className="text-sm text-gray-700 transition hover:text-black"
           >
-            Colecciones
+            <T text="Colecciones" />
           </Link>
 
           <Link
             href="/#products"
             className="text-sm text-gray-700 transition hover:text-black"
           >
-            Productos
+            <T text="Productos" />
           </Link>
 
           <Link
             href="/#about"
             className="text-sm text-gray-700 transition hover:text-black"
           >
-            Sobre nosotros
+            <T text="Sobre nosotros" />
           </Link>
         </div>
 
@@ -182,7 +186,7 @@ export default function Navbar() {
               onClick={closeMenu}
               className="border-b border-gray-100 py-4 text-base font-medium text-gray-800"
             >
-              Inicio
+              <T text="Inicio" />
             </Link>
 
             <Link
@@ -190,7 +194,7 @@ export default function Navbar() {
               onClick={closeMenu}
               className="border-b border-gray-100 py-4 text-base font-medium text-gray-800"
             >
-              Colecciones
+              <T text="Colecciones" />
             </Link>
 
             <Link
@@ -198,7 +202,7 @@ export default function Navbar() {
               onClick={closeMenu}
               className="border-b border-gray-100 py-4 text-base font-medium text-gray-800"
             >
-              Productos
+              <T text="Productos" />
             </Link>
 
             <Link
@@ -206,7 +210,7 @@ export default function Navbar() {
               onClick={closeMenu}
               className="border-b border-gray-100 py-4 text-base font-medium text-gray-800"
             >
-              Sobre nosotros
+              <T text="Sobre nosotros" />
             </Link>
 
             <Link
@@ -214,7 +218,7 @@ export default function Navbar() {
               onClick={closeMenu}
               className="border-b border-gray-100 py-4 text-base font-medium text-gray-800"
             >
-              Mi cuenta
+              <T text="Mi cuenta" />
             </Link>
 
             {/* BUSCADOR MÓVIL */}

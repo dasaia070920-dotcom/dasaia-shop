@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useEffect, useMemo, useState } from "react";
 import { getProducts, Product } from "@/lib/products";
 import ProductCard from "./ProductCard";
@@ -83,7 +86,7 @@ export default function Products() {
     return (
       <section className="py-32 text-center">
         <h2 className="text-4xl font-bold">
-          Cargando productos...
+          <T text="Cargando productos..." />
         </h2>
       </section>
     );
@@ -101,7 +104,7 @@ export default function Products() {
           </p>
 
           <h2 className="text-5xl font-bold">
-            Productos destacados
+            <T text="Productos destacados" />
           </h2>
 
           <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-600">
@@ -140,15 +143,15 @@ export default function Products() {
             className="rounded-xl border border-gray-200 px-5 py-3 outline-none"
           >
             <option value="default">
-              Ordenar
+              <T text="Ordenar" />
             </option>
 
             <option value="low">
-              Precio ↑
+              <T text="Precio ↑" />
             </option>
 
             <option value="high">
-              Precio ↓
+              <T text="Precio ↓" />
             </option>
           </select>
         </div>

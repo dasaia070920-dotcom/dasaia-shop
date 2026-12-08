@@ -1,5 +1,7 @@
-
 "use client";
+
+import { T } from "@/app/components/Language";
+
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -351,7 +353,7 @@ function CheckoutSuccessContent() {
             onClick={() => router.push("/cart")}
             className="mt-8 rounded-full bg-black px-8 py-4 font-semibold text-white transition hover:bg-neutral-800"
           >
-            Volver al carrito
+            <T text="Volver al carrito" />
           </button>
         )}
 
@@ -370,7 +372,7 @@ function CheckoutSuccessContent() {
             onClick={() => router.push("/account/orders")}
             className="rounded-full border border-gray-300 px-8 py-4 font-semibold transition hover:bg-gray-100"
           >
-            Mis pedidos
+            <T text="Mis pedidos" />
           </button>
 
         </div>

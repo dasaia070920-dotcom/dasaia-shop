@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -52,7 +55,7 @@ export default function OrdersPage() {
   return (
     <main className="mx-auto max-w-6xl p-10">
       <h1 className="mb-10 text-4xl font-bold">
-        Mis pedidos
+        <T text="Mis pedidos" />
       </h1>
 
       {orders.length === 0 ? (

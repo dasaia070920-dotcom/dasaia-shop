@@ -121,6 +121,17 @@ export default function ProductsPage() {
         Gestión de Productos
       </h1>
 
+      <div className="mb-8 flex flex-wrap gap-4">
+        <a href="/admin/envios"
+           className="rounded-xl bg-black px-5 py-3 text-white">
+          Gestion de envios
+        </a>
+        <a href="/admin/proveedores"
+           className="rounded-xl bg-black px-5 py-3 text-white">
+          Proveedores y dropshipping
+        </a>
+      </div>
+
       <div ref={formRef} className="scroll-mt-24">
         {editingProduct && (
           <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-800">

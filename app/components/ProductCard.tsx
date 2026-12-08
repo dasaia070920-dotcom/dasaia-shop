@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, ShoppingBag, Eye } from "lucide-react";
@@ -145,7 +148,7 @@ export default function ProductCard({
               disabled
               className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-red-600 py-3 font-semibold text-white opacity-80"
             >
-              Agotado
+              <T text="Agotado" />
             </button>
           )}
         </div>

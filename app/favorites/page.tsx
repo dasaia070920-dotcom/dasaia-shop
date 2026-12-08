@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ProductCard from "../components/ProductCard";
@@ -33,7 +36,7 @@ export default function FavoritesPage() {
   return (
     <main className="mx-auto max-w-7xl px-6 py-32">
       <h1 className="mb-10 text-4xl font-bold">
-        Mis favoritos
+        <T text="Mis favoritos" />
       </h1>
 
       {loading ? (

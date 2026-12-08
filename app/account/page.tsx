@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,7 +55,7 @@ DASAIA
 </p>
 
       <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">
-        Mi cuenta
+        <T text="Mi cuenta" />
       </h1>
 
       <p className="mt-4 text-gray-600">
@@ -67,7 +70,7 @@ DASAIA
         </div>
 
         <h2 className="mb-2 text-2xl font-semibold">
-          Mis datos
+          <T text="Mis datos" />
         </h2>
 
         <p className="mb-6 text-sm text-gray-500">
@@ -76,7 +79,7 @@ DASAIA
 
         <div className="rounded-2xl bg-[#faf9f7] p-5">
           <p className="mb-1 text-xs uppercase tracking-wider text-gray-500">
-            Correo electrónico
+            <T text="Correo electrónico" />
           </p>
 
           <p className="break-all font-medium">
@@ -94,7 +97,7 @@ DASAIA
         </div>
 
         <h2 className="mb-2 text-2xl font-semibold">
-          Mis favoritos
+          <T text="Mis favoritos" />
         </h2>
 
         <p className="text-gray-500">
@@ -115,7 +118,7 @@ DASAIA
         </div>
 
         <h2 className="mb-2 text-2xl font-semibold">
-          Mis pedidos
+          <T text="Mis pedidos" />
         </h2>
 
         <p className="text-gray-500">
@@ -140,7 +143,7 @@ DASAIA
         onClick={signOut}
         className="rounded-full bg-black px-7 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
       >
-        Cerrar sesión
+        <T text="Cerrar sesión" />
       </button>
     </div>
   </div>

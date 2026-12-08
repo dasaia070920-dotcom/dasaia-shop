@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -156,7 +159,7 @@ export default function AccountOrderDetailPage() {
 
         <section className="rounded-3xl bg-white p-8 shadow">
           <h2 className="mb-6 text-2xl font-bold">
-            Productos
+            <T text="Productos" />
           </h2>
 
           <div className="space-y-5">

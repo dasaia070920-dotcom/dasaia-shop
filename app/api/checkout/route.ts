@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { calculateShipping } from "@/lib/shipping";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient } from "@supabase/supabase-js";
 
@@ -28,6 +29,15 @@ export async function POST(request: Request) {
     );
 
     const body = await request.json();
+
+    const country = cleanText(body.country).toUpperCase();
+
+    if (country !== "ES") {
+      return NextResponse.json(
+        { error: "Destino no disponible actualmente." },
+        { status: 400 }
+      );
+    }
 
     // IDENTIFICADOR ÚNICO DEL INTENTO DE COMPRA
 
@@ -242,8 +252,25 @@ export async function POST(request: Request) {
 
     // CALCULAR GASTOS DE ENVÍO
 
-    const shippingCents =
-      subtotalCents >= 6000 ? 0 : 499;
+    const { data: shippingCountry, error: shippingError } =
+      await supabaseAdmin
+        .from("shipping_countries")
+        .select("*")
+        .eq("code", country)
+        .eq("enabled", true)
+        .maybeSingle();
+
+    if (shippingError || !shippingCountry) {
+      return NextResponse.json(
+        { error: "No hay una tarifa de envio disponible." },
+        { status: 503 }
+      );
+    }
+
+    const shippingCents = calculateShipping(
+      subtotalCents,
+      shippingCountry
+    );
 
     const totalCents =
       subtotalCents + shippingCents;
@@ -255,6 +282,16 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "El importe del pedido no es válido." },
         { status: 400 }
+      );
+    }
+
+    if (
+      !Number.isSafeInteger(body.expectedTotalCents) ||
+      body.expectedTotalCents !== totalCents
+    ) {
+      return NextResponse.json(
+        { error: "El importe ha cambiado. Recarga el carrito antes de pagar." },
+        { status: 409 }
       );
     }
 
@@ -285,6 +322,8 @@ export async function POST(request: Request) {
           address,
           city,
           postal_code: postalCode,
+          shipping_country: country,
+          shipping_cents: shippingCents,
           customer_comments:
             customerComments || null,
           total: totalCents / 100,

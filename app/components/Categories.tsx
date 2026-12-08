@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 export default function Categories() {
   function goToCategory(category: string) {
     window.dispatchEvent(
@@ -19,7 +22,7 @@ export default function Categories() {
       className="px-8 py-20"
     >
       <h2 className="mb-12 text-center text-3xl font-bold">
-        Explora nuestras categorías
+        <T text="Explora nuestras categorías" />
       </h2>
 
       <div className="grid gap-6 md:grid-cols-4">
@@ -31,7 +34,7 @@ export default function Categories() {
           <span className="text-4xl">👗</span>
 
           <h3 className="mt-4 font-semibold">
-            Moda
+            <T text="Moda" />
           </h3>
         </button>
 
@@ -43,7 +46,7 @@ export default function Categories() {
           <span className="text-4xl">💄</span>
 
           <h3 className="mt-4 font-semibold">
-            Belleza
+            <T text="Belleza" />
           </h3>
         </button>
 
@@ -55,7 +58,7 @@ export default function Categories() {
           <span className="text-4xl">🌸</span>
 
           <h3 className="mt-4 font-semibold">
-            Perfumes
+            <T text="Perfumes" />
           </h3>
         </button>
 
@@ -67,7 +70,7 @@ export default function Categories() {
           <span className="text-4xl">👜</span>
 
           <h3 className="mt-4 font-semibold">
-            Complementos
+            <T text="Complementos" />
           </h3>
         </button>
       </div>

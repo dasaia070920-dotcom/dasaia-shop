@@ -1,7 +1,11 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useShipping } from "@/lib/useShipping";
 
 import { useCart } from "../context/CartContext";
 import { supabase } from "@/lib/supabase";
@@ -60,8 +64,8 @@ export default function CheckoutPage() {
     0
   );
 
-  const shipping = subtotal >= 60 ? 0 : 4.99;
-  const total = subtotal + shipping;
+  const { countries, country, setCountry, shipping, loadingShipping, shippingError } = useShipping(subtotal);
+  const total = shipping === null ? null : subtotal + shipping;
 
   function getCheckoutRequestId() {
     if (checkoutRequestId.current) {
@@ -159,6 +163,11 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (shipping === null || total === null) {
+      alert("No hay una tarifa de envio disponible.");
+      return;
+    }
+
     if (cart.length === 0) {
       alert("Tu carrito está vacío.");
       return;
@@ -221,6 +230,8 @@ export default function CheckoutPage() {
         headers,
         body: JSON.stringify({
           checkoutRequestId: requestId,
+          country,
+          expectedTotalCents: Math.round(total * 100),
           customerName: customerName.trim(),
           customerLastname: customerLastname.trim(),
           email: email.trim(),
@@ -283,13 +294,13 @@ export default function CheckoutPage() {
     <main className="min-h-screen bg-[#faf9f7] px-6 py-32">
       <div className="mx-auto max-w-7xl">
         <h1 className="mb-10 text-4xl font-bold">
-          Finalizar compra
+          <T text="Finalizar compra" />
         </h1>
 
         <div className="grid gap-10 lg:grid-cols-2">
           <div className="rounded-3xl bg-white p-8 shadow-sm">
             <h2 className="mb-6 text-2xl font-bold">
-              Datos del cliente
+              <T text="Datos del cliente" />
             </h2>
 
             <div className="space-y-5">
@@ -359,6 +370,27 @@ export default function CheckoutPage() {
                 className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-black"
               />
 
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium">
+                  <T text="Pais de entrega" />
+                </span>
+                <select
+                  value={country}
+                  disabled={loading || loadingShipping}
+                  onChange={e => setCountry(e.target.value)}
+                  className="w-full rounded-xl border border-gray-300 p-3"
+                >
+                  {countries.length === 0 && (
+                    <option value="">Consultando destinos...</option>
+                  )}
+                  {countries.map(c => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               <input
                 type="text"
                 placeholder="Código postal"
@@ -391,7 +423,7 @@ export default function CheckoutPage() {
 
           <div className="rounded-3xl bg-white p-8 shadow-sm">
             <h2 className="mb-6 text-2xl font-bold">
-              Resumen del pedido
+              <T text="Resumen del pedido" />
             </h2>
 
             <div className="space-y-4">
@@ -418,10 +450,10 @@ export default function CheckoutPage() {
               </div>
 
               <div className="flex justify-between">
-                <span>Envío</span>
+                <span><T text="Envío" /></span>
 
                 <span>
-                  {shipping === 0
+                  {shipping === null ? "Por calcular" : shipping === 0
                     ? "Gratis"
                     : `${shipping.toFixed(2)} €`}
                 </span>
@@ -429,9 +461,15 @@ export default function CheckoutPage() {
 
               <div className="flex justify-between pt-4 text-2xl font-bold">
                 <span>Total</span>
-                <span>{total.toFixed(2)} €</span>
+                <span>{total === null ? "Por calcular" : `${total.toFixed(2)} €`}</span>
               </div>
             </div>
+
+            {shippingError && (
+              <p className="mt-4 text-sm text-red-600">
+                {shippingError}
+              </p>
+            )}
 
             {hasPreviousPayment && (
               <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
@@ -442,7 +480,7 @@ export default function CheckoutPage() {
             <button
               type="button"
               onClick={() => hasPreviousPayment ? void continuePreviousPayment() : void handlePayment()}
-              disabled={loading || (!hasPreviousPayment && cart.length === 0)}
+              disabled={loading || (!hasPreviousPayment && (cart.length === 0 || loadingShipping || shipping === null))}
               className="mt-8 w-full rounded-full bg-black py-4 text-lg font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading
@@ -459,7 +497,7 @@ export default function CheckoutPage() {
               href="/cart"
               className="mt-4 block text-center text-gray-500 hover:text-black"
             >
-              Volver al carrito
+              <T text="Volver al carrito" />
             </Link>
           </div>
         </div>

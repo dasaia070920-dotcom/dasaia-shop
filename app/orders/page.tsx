@@ -1,5 +1,8 @@
 "use client";
 
+import { T } from "@/app/components/Language";
+
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -144,7 +147,7 @@ export default function OrdersPage() {
   return (
     <main className="mx-auto max-w-5xl p-8">
       <h1 className="mb-10 text-4xl font-bold">
-        Mis pedidos
+        <T text="Mis pedidos" />
       </h1>
 
       {orders.length === 0 ? (

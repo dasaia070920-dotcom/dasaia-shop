@@ -1,3 +1,4 @@
+import { T } from "@/app/components/Language";
 import Link from "next/link";
 
 export default function CheckoutCancelPage() {
@@ -24,7 +25,7 @@ export default function CheckoutCancelPage() {
           href="/cart"
           className="mt-10 inline-block rounded-full bg-black px-8 py-4 font-semibold text-white transition hover:bg-neutral-800"
         >
-          Volver al carrito
+          <T text="Volver al carrito" />
         </Link>
       </div>
     </main>

@@ -1,3 +1,4 @@
+import { T } from "@/app/components/Language";
 import Link from "next/link";
 
 export default function Footer() {
@@ -18,7 +19,7 @@ export default function Footer() {
 
           <div>
             <h3 className="font-semibold">
-              Tienda
+              <T text="Tienda" />
             </h3>
 
             <div className="mt-4 flex flex-col gap-3 text-sm text-gray-600">
@@ -26,28 +27,28 @@ export default function Footer() {
                 href="/"
                 className="transition hover:text-black"
               >
-                Inicio
+                <T text="Inicio" />
               </Link>
 
               <a
                 href="/#products"
                 className="transition hover:text-black"
               >
-                Productos
+                <T text="Productos" />
               </a>
 
               <Link
                 href="/cart"
                 className="transition hover:text-black"
               >
-                Carrito
+                <T text="Carrito" />
               </Link>
             </div>
           </div>
 
           <div>
             <h3 className="font-semibold">
-              Información
+              <T text="Información" />
             </h3>
 
             <div className="mt-4 flex flex-col gap-3 text-sm text-gray-600">
@@ -55,35 +56,35 @@ export default function Footer() {
                 href="/legal"
                 className="transition hover:text-black"
               >
-                Aviso legal
+                <T text="Aviso legal" />
               </Link>
 
               <Link
                 href="/privacy"
                 className="transition hover:text-black"
               >
-                Política de privacidad
+                <T text="Política de privacidad" />
               </Link>
 
               <Link
                 href="/cookies"
                 className="transition hover:text-black"
               >
-                Política de cookies
+                <T text="Política de cookies" />
               </Link>
 
               <Link
                 href="/terms"
                 className="transition hover:text-black"
               >
-                Condiciones de compra y devoluciones
+                <T text="Condiciones de compra y devoluciones" />
               </Link>
             </div>
           </div>
 
           <div>
             <h3 className="font-semibold">
-              Contacto
+              <T text="Contacto" />
             </h3>
 
             <div className="mt-4 space-y-3 text-sm text-gray-600">
